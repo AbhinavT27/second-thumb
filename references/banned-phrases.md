@@ -1,0 +1,49 @@
+# Banned phrases (corporate filler)
+
+Second Thumb never uses these in a rewrite. They make a personal message sound like a support ticket or an AI. `scripts/check_filler.py` reads this list (one phrase per bullet, case-insensitive).
+
+- I hope this message finds you well
+- I hope this finds you well
+- I hope you're doing well
+- just wanted to reach out
+- I wanted to reach out
+- reaching out to
+- circle back
+- touch base
+- per my last
+- as per
+- moving forward
+- going forward
+- I wanted to take a moment
+- I appreciate your understanding
+- thank you for your understanding
+- thanks for your understanding
+- please don't hesitate
+- don't hesitate to
+- at your earliest convenience
+- I understand your frustration
+- rest assured
+- kindly
+- leverage
+- synergy
+- bandwidth
+- I value our relationship
+- open and honest communication
+- with that being said
+- that being said
+- apologize for any inconvenience
+- sorry for any inconvenience
+- feel free to
+- on the same page
+- I just want to make sure we're aligned
+- aligned on
+- best regards
+- warm regards
+- kind regards
+- I appreciate you taking the time
+- let's find a solution that works for everyone
+- win-win
+- navigate this
+- I hear you
+- your feelings are valid
+- it is what it is
