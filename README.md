@@ -12,7 +12,7 @@ Pick the one that matches how you use Claude. All three are free and take under 
 
 ### Option A: Claude app or claude.ai (no coding)
 
-1. **Download the skill:** [**second-thumb.zip**](https://github.com/AbhinavT27/second-thumb/releases/latest/download/second-thumb.zip)
+1. **Download the skill:** [**second-thumb.zip**](https://github.com/AbhinavT27/second-thumb/raw/main/download/second-thumb.zip)
    Use this file, not GitHub's green "Download ZIP" button. Claude needs the folder inside the ZIP to be named `second-thumb`, and GitHub's button names it `second-thumb-main`.
 2. **Turn on file creation** (one time): **Settings → Capabilities →** turn on **Code execution and file creation** (called **Create and edit files** in the newer Settings layout).
 3. **Upload it:** click **Plugins** in the sidebar (or go to [claude.ai/plugins](https://claude.ai/plugins)) → **Add** → **Upload plugin** → choose `second-thumb.zip`.
@@ -100,7 +100,8 @@ scripts/validate_output.py    checks a response against the skill's contract
 samples/                      5 sample drafts (roommate, landlord, manager, coworker, apology)
 tests/                        acceptance tests + real recorded runs
 assets/                       demo GIF
-tools/                        dev scripts (demo GIF, release ZIP)
+download/second-thumb.zip     ready-to-upload ZIP for the Claude app
+tools/                        dev scripts (demo GIF, upload ZIP)
 ```
 
 Check any message for filler yourself:
