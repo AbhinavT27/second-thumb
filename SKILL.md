@@ -1,6 +1,6 @@
 ---
 name: second-thumb
-description: Rehearsal coach for hard messages. Use when someone pastes a draft text, email, or DM they are nervous to send (roommate, landlord, boss, professor, friend, partner, family) and wants to know how it will land. Predicts how the recipient will read it, flags the riskiest line, rehearses their likely pushback, and gives three rewrites (firm, kind, short) in the sender's own voice. For apologies and condolences it coaches but never invents feelings.
+description: Rehearsal coach for hard messages. Shows how the recipient will read your draft, flags the riskiest line, rehearses pushback, and rewrites it firm, kind, or short in your own voice.
 ---
 
 # Second Thumb

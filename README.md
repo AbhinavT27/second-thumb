@@ -6,38 +6,64 @@ A free Claude skill that's a second pair of thumbs on the message you're nervous
 
 ![Second Thumb demo](assets/demo.gif)
 
-## Install (one command)
+## Install
 
-**Claude Code:**
+Pick the one that matches how you use Claude. All three are free and take under 2 minutes. No API key, no account beyond your normal Claude login, and it never sends anything for you.
+
+### Option A: Claude app or claude.ai (no coding)
+
+1. **Download the skill:** [**second-thumb.zip**](https://github.com/AbhinavT27/second-thumb/releases/latest/download/second-thumb.zip)
+   Use this file, not GitHub's green "Download ZIP" button. Claude needs the folder inside the ZIP to be named `second-thumb`, and GitHub's button names it `second-thumb-main`.
+2. **Turn on file creation** (one time): **Settings → Capabilities →** turn on **Code execution and file creation** (called **Create and edit files** in the newer Settings layout).
+3. **Upload it:** click **Plugins** in the sidebar (or go to [claude.ai/plugins](https://claude.ai/plugins)) → **Add** → **Upload plugin** → choose `second-thumb.zip`.
+   *If your sidebar still says **Customize**:* **Customize → Skills → + → Create skill → Upload a skill.*
+4. It shows up under **Your plugins**. You're done.
+
+### Option B: Claude Code (one command)
 
 ```bash
 git clone https://github.com/AbhinavT27/second-thumb ~/.claude/skills/second-thumb
 ```
 
-or, with the open skills installer:
+Restart Claude Code (or open a new session) and it's available everywhere.
+
+### Option C: any agent (Claude Code, Codex, Cursor and others)
 
 ```bash
 npx skills add AbhinavT27/second-thumb
 ```
 
-**Claude.ai / Claude app:** download this repo as a ZIP (green **Code** button → Download ZIP), then go to **Settings → Capabilities → Skills → Upload skill** and pick the ZIP.
+Uses the open [skills](https://www.npmjs.com/package/skills) installer. Add `-g` to install it for all your projects.
 
-No account, no API key, no data leaves your Claude chat. It never sends anything.
+## How to use it
 
-## Try it in 30 seconds
+You don't need a special command. Just ask Claude to check a message, and the skill turns on when it sees a draft you're nervous to send.
 
-Type:
+**Try the demo first (30 seconds):**
 
 ```
 second thumb demo
 ```
 
-It loads a sample angry-roommate text and runs the full check. Or just paste your own draft with who it's for:
+It loads a sample angry text to a roommate and runs the full check.
+
+**Then use your own message.** Say who it's for and what you want, then paste the draft:
 
 ```
-check this before I send it to my landlord. heater's been broken 9 days:
+check this before I send it to my landlord. heater's been broken 9 days and
+I've reported it twice. I need it fixed this week but don't want drama before renewal:
+
 "Hi, sorry to bother you again but the heater still isn't working..."
 ```
+
+**Tips for better results**
+
+- Say **who** it's for (roommate, boss, professor, ex, mom) and **what you want to happen**. If you leave that out, it states its guess at the top.
+- Paste the **exact** draft, typos and all. It keeps your style on purpose.
+- For an **apology or condolence**, expect questions instead of a finished message. That's by design.
+- Pick one of the three sends, change anything that doesn't sound like you, and **read it out loud once** before sending.
+
+**Sample drafts to play with** are in [`samples/`](samples): roommate, landlord, manager, coworker (slang + emoji), and an apology.
 
 ## What you get
 
@@ -71,8 +97,10 @@ SKILL.md                      the skill (instructions Claude follows)
 references/banned-phrases.md  45 corporate-filler phrases it never uses
 scripts/check_filler.py       checks any text for those phrases
 scripts/validate_output.py    checks a response against the skill's contract
-samples/                      4 sample drafts (roommate, landlord, manager, apology)
+samples/                      5 sample drafts (roommate, landlord, manager, coworker, apology)
 tests/                        acceptance tests + real recorded runs
+assets/                       demo GIF
+tools/                        dev scripts (demo GIF, release ZIP)
 ```
 
 Check any message for filler yourself:
