@@ -119,6 +119,19 @@ python3 scripts/check_filler.py "I hope this message finds you well, just circli
 - **The filler checker is a phrase list,** so it can flag an innocent use (e.g. "kindly old neighbor") and won't catch filler it doesn't list.
 - **Tested with 7 recorded runs** (see `tests/`), not a large study.
 
+## Requirements
+
+- The skill itself needs nothing beyond Claude.
+- The optional check scripts in `scripts/` need Python 3. Standard library only, nothing to `pip install`.
+
+## Security and privacy
+
+- No API keys, accounts or secrets.
+- It never sends a message for you. It only suggests drafts you copy yourself.
+- The scripts make no network calls; they read the text you give them and print results.
+- Drafts you paste go to the Claude session you're using, like any other message.
+- The sample drafts in `samples/` are made up.
+
 ## License
 
 MIT. Use it, fork it, make it better.
