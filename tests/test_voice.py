@@ -98,3 +98,26 @@ def test_bad_inputs(run, tmp_path):
     assert run("voice.py", "learn", "--text", "💀💀", cwd=tmp_path).returncode == 2  # no sentences
     assert run("voice.py", "learn", "--file", tmp_path / "nope", cwd=tmp_path).returncode == 2
     assert not (tmp_path / ".second-thumb" / "voice.json").exists()
+
+
+# The one-time voice question is tracked so it isn't asked on every check
+def test_voice_question_asked_once(run, tmp_path):
+    first = run("voice.py", "show", cwd=tmp_path).stdout
+    assert "Voice question: not asked yet" in first
+    r = run("voice.py", "asked", cwd=tmp_path)
+    assert r.returncode == 0 and "won't be asked again" in r.stdout
+    marker = tmp_path / ".second-thumb" / "voice-asked"
+    assert marker.is_file() and marker.read_text(encoding="utf-8") == ""  # no answer or text stored
+    again = run("voice.py", "show", cwd=tmp_path).stdout
+    assert "Voice question: already asked (don't ask again)" in again
+    assert "No voice profile saved." in again
+    # asking twice is harmless
+    assert run("voice.py", "asked", cwd=tmp_path).returncode == 0
+
+
+def test_learn_sets_marker_and_forget_keeps_it(run, tmp_path):
+    run("voice.py", "learn", "--text", CAPS, cwd=tmp_path)
+    assert "already asked" in run("voice.py", "show", cwd=tmp_path).stdout
+    run("voice.py", "forget", cwd=tmp_path)
+    shown = run("voice.py", "show", cwd=tmp_path).stdout
+    assert "No voice profile saved." in shown and "already asked" in shown

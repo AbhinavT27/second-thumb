@@ -8,6 +8,10 @@ Prints PASS/FAIL per check, exits 1 if any check fails.
 Optional lines are allowed in every mode, never required:
   🌙 ...                       sleep-on-it line, only at the very top
   📎 Saved: <path> (...)       saved-file line, only as the last line
+  Want me to remember how you write...   one-time voice question, and
+  I'm keeping this back-and-forth in .second-thumb/threads/...   first-thread
+      notice: each at most once, in the lines just above the 📎 line (or at
+      the very end when there is no 📎 line)
 """
 import argparse
 import re
@@ -61,8 +65,23 @@ def max_overlap(msgs):
     return max(sims)
 
 
+FOOTERS = {
+    "voice question": "want me to remember how you write",
+    "thread notice": "i'm keeping this back-and-forth in .second-thumb/threads/",
+}
+
+
+def footer_kind(line):
+    low = line.replace("’", "'").lstrip("*_ ").lower()
+    for kind, start in FOOTERS.items():
+        if low.startswith(start):
+            return kind
+    return None
+
+
 def optional_lines(text, check):
-    """Allow (never require) the 🌙 top line and the 📎 last line, checking only their placement."""
+    """Allow (never require) the 🌙 top line, the 📎 last line and the one-line
+    footers (voice question, thread notice) just above it, checking only placement."""
     lines = [ln.strip() for ln in text.strip().splitlines() if ln.strip()]
     moons = [i for i, ln in enumerate(lines) if ln.startswith("🌙")]
     if moons:
@@ -71,6 +90,16 @@ def optional_lines(text, check):
     if clips:
         ok = clips == [len(lines) - 1] and bool(re.match(r"📎 Saved: \S+", lines[-1]))
         check("📎 Saved line is the last line", ok, lines[clips[-1]][:60])
+    end = len(lines) - 1 if clips and clips[-1] == len(lines) - 1 else len(lines)
+    start = end
+    while start > 0 and footer_kind(lines[start - 1]):
+        start -= 1
+    where = "just above the 📎 line" if end < len(lines) else "at the end"
+    for kind in FOOTERS:
+        found = [i for i, ln in enumerate(lines) if footer_kind(ln) == kind]
+        if found:
+            ok = len(found) == 1 and start <= found[0] < end
+            check(f"{kind} line is once, {where}", ok, f"{len(found)}x" if len(found) > 1 else "")
 
 
 def words(s):

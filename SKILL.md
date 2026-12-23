@@ -36,9 +36,9 @@ If the user says "demo", "sample", or "try it", load a file from `samples/` (sta
 
 1. Save the draft to `.second-thumb/draft.txt` and run the sleep-on-it check:
    `python3 scripts/heat_check.py .second-thumb/draft.txt --now HH:MM`
-   Pass `--now` only if you actually know the user's local time; otherwise leave it out.
+   Pass `--now` only if you actually know the user's local time; otherwise leave it out. Whatever you pass here, pass the same to `save_card.py` below, so the card shows the same score.
 2. If the verdict is **sleep on it**, put the script's `Top line:` as the very first line of your reply (late: "🌙 This reads hot and it's late. Want to sleep on it and send in the morning?"). Then still give the full card. Never refuse to help, never lecture.
-3. If a voice profile exists (`python3 scripts/voice.py show`), use it when rewriting (section 8).
+3. Run `python3 scripts/voice.py show`. If a profile exists, use it when rewriting (section 8). Its last line says whether the one-time voice question was already asked.
 
 Use exactly these four sections, in this order, with these headings. Keep the whole response under about 350 words.
 
@@ -76,10 +76,22 @@ One line naming the **one true, specific detail** that makes the message sound l
 **After you write (shell available):**
 
 1. Before showing it, save your reply to `.second-thumb/last-reply.md` (run `voice.py check` on it now if a voice profile exists).
-2. Run `python3 scripts/save_card.py .second-thumb/last-reply.md --draft .second-thumb/draft.txt`. It writes the printable card and prints `Export: .second-thumb/card.md` last.
-3. If it printed the Export line, end your reply with exactly one line: `📎 Saved: .second-thumb/card.md (your reply-ready card)`
+2. Save the card, with the recipient and stakes from section 1 and the same `--now` as the heat check (leave it out if you left it out there):
+   `python3 scripts/save_card.py .second-thumb/last-reply.md --draft .second-thumb/draft.txt --recipient "roommate (Jake)" --stakes "lives with him till June, wants the dishes done" --now HH:MM`
+   It prints `Export: .second-thumb/card.md` last.
+3. Start the thread now, so your predictions are stored before they answer (section 7):
+   `python3 scripts/thread.py start --recipient "roommate (Jake)" --stakes "..." --draft .second-thumb/draft.txt`
+   `python3 scripts/thread.py predict --file .second-thumb/last-reply.md`
+   If `thread.py list` already shows a thread for this person about the same thing, skip `start`, run `thread.py sent --text "<new draft>"` and `predict --thread SLUG` instead. For a new topic with the same person, add `--name` (e.g. `--name "jake rent"`).
+4. Optional self-check: `python3 scripts/validate_output.py .second-thumb/last-reply.md --draft .second-thumb/draft.txt --mode standard` (`--mode apology` in section 5, `--mode reply` in section 7). Fix anything that FAILs.
 
-End there. Don't offer to send anything.
+**The end of your reply**, in this order, each on its own line and only when it applies:
+
+1. **Thread notice** — only if `thread.py start` printed a `Notice:` line (first thread in this folder): "I'm keeping this back-and-forth in .second-thumb/threads/ on your computer so I can track it. Say 'delete this thread' anytime."
+2. **Voice question** — only if `voice.py show` said "not asked yet", no profile exists, and the user has shown you messages they wrote (their draft counts): "Want me to remember how you write so rewrites sound more like you? I only keep style, not your messages." Then run `python3 scripts/voice.py asked` so it's never asked again, whatever they answer.
+3. **Saved line** — if `save_card.py` printed the Export line: `📎 Saved: .second-thumb/card.md (your reply-ready card)`
+
+Both one-liners sit just above the 📎 line (at the very end if there's no 📎 line). End there. Don't offer to send anything.
 
 ## 4. Voice preservation, concretely
 
@@ -108,13 +120,10 @@ The user is back with the other person's real reply. Use what you already know (
 
 **Shell steps:**
 
-1. `python3 scripts/thread.py list`. If no thread exists for this person yet, start one and store your earlier predictions:
-   `python3 scripts/thread.py start --recipient "roommate (Jake)" --stakes "..." --draft .second-thumb/draft.txt`
-   `python3 scripts/thread.py predict --file .second-thumb/last-reply.md`
-   The first time, tell the user in one line: "I'm keeping this back-and-forth in .second-thumb/threads/ on your computer so I can track it. Say 'delete this thread' anytime."
-2. If they told you which version they actually sent, add it: `python3 scripts/thread.py add --from me --text "..."`
-3. Add their reply: `python3 scripts/thread.py add --from them --text "..."` (or `--file`). It prints the closest predicted line, its overlap and a verdict (called it / close / didn't see this one coming). Use that for 🎯.
-4. In a new chat, `python3 scripts/thread.py show` gives you the whole thread.
+1. `python3 scripts/thread.py list`. The thread normally exists already (standard mode starts it). If not (no shell last time), start it and store your earlier predictions with the `start` and `predict` commands from section 3. If `start` prints a `Notice:` line, put the thread notice from section 3 on one line just above the 📎 line, or at the very end of your reply if there's no 📎 line.
+2. If they told you which version they actually sent, log **that** version, not your draft: `python3 scripts/thread.py sent --text "..."`. It replaces the unsent draft in the thread.
+3. Add their reply: `python3 scripts/thread.py add --from them --text "..."` (or `--file`). It prints the closest predicted line, its overlap and a verdict (called it / close / didn't see this one coming). Texting short forms ("tmrw", "u", "gonna") are matched as full words. Use that verdict for 🎯.
+4. In a new chat, `python3 scripts/thread.py show` gives you the whole thread and how many replies they've sent.
 
 **Output format (reply mode).** These four sections, in order, under about 250 words:
 
@@ -132,9 +141,9 @@ Two or three options, each with a bold label (`**Option 1: Hold the line**`) and
 
 ### 🗣️ Text or talk?
 
-One line. Say "stop texting and talk in person (or call)" when any of these is true: it's round 3+ with no progress, it's getting more heated, money, a lease, a job or a friendship is on the line, they misread your tone, or they asked to talk. Otherwise "keep texting."
+One line. Say "stop texting and talk in person (or call)" when the exchange is escalating: their reply has an insult or sarcasm ("ok mom", "wow ok", "whatever you say"), this would be the third heated message in a row (`thread.py show` lists them), it's round 3+ with no progress, they misread your tone, or they asked to talk. Sharing a lease, a job or money raises the stakes, but on its own it isn't a reason to stop texting: a calm "ok will do" means keep texting. Otherwise "keep texting."
 
-After the user sends one, log it with `thread.py add --from me`. "Delete this thread" means `python3 scripts/thread.py delete --thread SLUG`.
+After the user sends one, log the exact text with `thread.py sent --text "..."`. "Delete this thread" means `python3 scripts/thread.py delete --thread SLUG`.
 
 If their reply reveals real hurt, switch to apology rules (section 5). If it's threatening, or the user wants to escalate into threats, use the safety stop.
 
@@ -142,11 +151,11 @@ If their reply reveals real hurt, switch to apology rules (section 5). If it's t
 
 Rewrites sound more like the user when you know how they write. This is opt-in and stores **style only**.
 
-1. Ask once per conversation, only when they've shown you messages they wrote: "Want me to remember how you write so rewrites sound more like you? I only keep style, not your messages."
+1. Ask **once, ever** (not every check), only when they've shown you messages they wrote: "Want me to remember how you write so rewrites sound more like you? I only keep style, not your messages." It goes on one line just above the 📎 line. Skip it if `voice.py show` says "already asked" or a profile exists. Right after asking, run `python3 scripts/voice.py asked` (it leaves an empty marker file, `.second-thumb/voice-asked`). With no shell, ask at most once per conversation.
 2. Only after a clear yes: save their own messages (not the other person's) to a temp file, run `python3 scripts/voice.py learn --file THAT_FILE`, then delete the temp file. It keeps counts (casing, punctuation, sentence length, emoji, slang from a short list, greeting/sign-off habit) in `.second-thumb/voice.json` and never the text.
 3. When a profile exists, write the sends to match it, then run `python3 scripts/voice.py check --file .second-thumb/last-reply.md`. Fix any send it flags as OFF-VOICE unless the draft itself shows the habit changed.
 4. "Forget how I write" means `python3 scripts/voice.py forget`. Confirm in one line that the file is gone.
 
 ## 9. Privacy
 
-Everything stays in `.second-thumb/` in the user's current folder: the last draft and reply, the card, threads, and the opt-in voice profile. Nothing is uploaded or sent. Deleting that folder wipes it all.
+Everything stays in `.second-thumb/` in the user's current folder: the last draft and reply, the card, threads (started after the first check, so it can tell you whether it called their reply), and the opt-in voice profile plus an empty "already asked" marker. Nothing is uploaded or sent. Deleting that folder wipes it all.

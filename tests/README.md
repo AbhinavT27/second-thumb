@@ -22,6 +22,8 @@ python3 scripts/validate_output.py tests/fixtures/reply-roommate.md --mode reply
 
 Reply mode, the sleep-on-it check, voice memory and the saved card have no recorded live runs yet; they're covered by the unit tests and an end-to-end script run.
 
+Fixes from the Dec 23 live test (roommate draft at 23:48, reply "ok mom. i was gonna do them tmrw, chill") have their own unit tests: the card's heat score now matches the live check (`--now`), plain-text drafts get To/What-you-want lines (`--recipient`/`--stakes`), texting short forms are normalized before matching, personal attacks add heat and late night + 5 means sleep on it, and the validator accepts the one-time voice question and first-thread notice only just above the 📎 line.
+
 ## Acceptance tests (from the project brief, verbatim)
 
 | Test | Result | Evidence |

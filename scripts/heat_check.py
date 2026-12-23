@@ -8,7 +8,8 @@ Usage:
 DRAFT_FILE can be a plain text file or a samples/ file (uses the part after
 **Draft:**). Late night (22:00-05:59) only counts when --now is given; the
 script never reads the system clock.
-Verdicts: 0-2 send, 3-5 read it once more, 6-10 sleep on it.
+Verdicts: 0-2 send, 3-5 read it once more, 6-10 sleep on it. Late at night
+(only with --now) a score of 5 or more is already "sleep on it".
 Exit 0 on success, 2 on bad input.
 """
 import argparse
@@ -36,6 +37,18 @@ ULTIMATUM = [r"or else", r"\bor i(?:'m| am| will|'ll)\b", r"last (?:time|chance|
              r"\b(?:so|i'm|im) done\b", r"\bi swear\b"]
 INSULT = [r"not your (?:mom|mother|maid|dad)", r"\bstupid\b", r"\bidiot", r"\blazy\b",
           r"\bpathetic\b", r"\bridiculous\b", r"\bunbelievable\b", r"\bselfish\b", r"\bdisgusting\b"]
+
+# Personal attacks: about who they are, not what they did. Matched with
+# apostrophes removed, so "shouldnt" and "shouldn't" both count.
+ATTACK = [
+    r"\b(?:maybe )?you (?:shouldnt|should not|dont deserve to|cant even) (?:live|be (?:living|allowed)|have) ",
+    r"\bwhats wrong with you\b", r"\bwhat is wrong with you\b", r"\bwhat kind of person\b",
+    r"\bgrow up\b", r"\bget a grip\b", r"\bget your act together\b",
+    r"\b(?:youre|you are|ur|u r) (?:so|such an?|literally|actually|just) (?:lazy|selfish|immature|useless|"
+    r"gross|disgusting|annoying|childish|inconsiderate|pathetic|messy|rude|toxic|entitled|slob|child|baby|joke)\b",
+    r"\b(?:you|u) never\b(?! mind)", r"\b(?:you|u) cant even\b", r"\bwho raised you\b",
+]
+LATE_SLEEP_AT = 5
 
 VERDICTS = [(2, "send"), (5, "read it once more"), (10, "sleep on it")]
 LINE_LATE = "🌙 This reads hot and it's late. Want to sleep on it and send in the morning?"
@@ -102,6 +115,9 @@ def heat(draft, now=None):
     ins = _count(INSULT, low)
     add("name-calling", ", ".join(ins[:4]), min(2, len(ins)))
 
+    att = _count(ATTACK, low.replace("'", ""))
+    add("personal attack", ", ".join(att[:4]), min(3, 1 + len(att)) if att else 0)
+
     if len(tokens) > 250:
         add("length", f"{len(tokens)} words (long rant)", 2)
     elif len(tokens) > 120:
@@ -116,6 +132,8 @@ def heat(draft, now=None):
 
     score = min(10, sum(p for _, _, p in signals))
     verdict = next(v for cap, v in VERDICTS if score <= cap)
+    if late and score >= LATE_SLEEP_AT:
+        verdict = "sleep on it"
     return {"score": score, "verdict": verdict, "signals": signals, "late": late}
 
 

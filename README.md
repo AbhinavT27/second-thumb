@@ -81,16 +81,16 @@ It tells you what they really meant, whether it saw that reply coming, and gives
 2. **🥊 Their likely pushback**: 2-3 replies they might send, with how to hold your ground.
 3. **✍️ Three sends**: **Firm**, **Kind**, and **Short**, written in your style (your caps, your slang, your emoji), with no "I hope this message finds you well."
 4. **✅ Authenticity check**: the one true detail that keeps it sounding like you.
-5. **📎 A reply-ready card** saved to `.second-thumb/card.md`: the riskiest line, an "If they say... / You say..." cheat sheet, your three sends and a short checklist. Keep it open while you text.
+5. **📎 A reply-ready card** saved to `.second-thumb/card.md`: who it's to, what you want, the same heat score you saw in the chat, the riskiest line, an "If they say... / You say..." cheat sheet, your three sends and a short checklist. Keep it open while you text.
 
 ## Modes
 
 | Mode | When | What you get |
 |---|---|---|
 | **Standard** | You have a draft to check | The four sections above + the saved card |
-| **🌙 Sleep-on-it check** | Runs first on every draft | A 0-10 heat score (caps, !!!, swearing, "always/never", "per my last", late night). If it reads hot, one line at the top asks if you want to sleep on it. You still get the full card. |
-| **Reply mode** | They answered | **👀 What they actually meant**, **🎯 Did we call it?** (their reply vs. the pushback it predicted), **✍️ Your next send** (2-3 options), **🗣️ Text or talk?** (when to stop texting and talk in person) |
-| **Voice memory** (opt-in) | You said yes to "remember how I write" | Rewrites checked against your style: flags a capital letter if you write lowercase, or an emoji you never use |
+| **🌙 Sleep-on-it check** | Runs first on every draft | A 0-10 heat score (caps, !!!, swearing, "always/never", "per my last", personal attacks like "grow up" or "maybe you shouldn't live with people", late night). If it reads hot, or it's late and the score is 5+, one line at the top asks if you want to sleep on it. You still get the full card. |
+| **Reply mode** | They answered | **👀 What they actually meant**, **🎯 Did we call it?** (their reply vs. the pushback it predicted, saved right after your first check; "tmrw", "u", "gonna" count as the full words), **✍️ Your next send** (2-3 options), **🗣️ Text or talk?** (switch to in person when it's escalating: insults, "ok mom"-style sarcasm, a third heated message) |
+| **Voice memory** (opt-in) | You said yes to "remember how I write" (asked once, ever) | Rewrites checked against your style: flags a capital letter if you write lowercase, or an emoji you never use |
 | **Apology / condolence** | Saying sorry or responding to a loss | Coaching and structure, never fake feelings |
 | **Safety stop** | Threats, harassment, manipulation | A plain "I'm not polishing this" + an honest alternative |
 
@@ -119,9 +119,9 @@ SKILL.md                      the skill (instructions Claude follows)
 references/banned-phrases.md  45 corporate-filler phrases it never uses
 scripts/check_filler.py       checks any text for those phrases
 scripts/heat_check.py         sleep-on-it check: 0-10 heat score + verdict
-scripts/thread.py             reply mode: keeps a local back-and-forth thread
-scripts/voice.py              opt-in voice memory (style only): learn / show / check / forget
-scripts/save_card.py          saves the reply-ready card to .second-thumb/card.md
+scripts/thread.py             reply mode: keeps a local back-and-forth thread (start / predict / sent / add / show)
+scripts/voice.py              opt-in voice memory (style only): learn / show / asked / check / forget
+scripts/save_card.py          saves the reply-ready card (--recipient, --stakes, --now) to .second-thumb/card.md
 scripts/st_common.py          shared helpers for the scripts
 scripts/validate_output.py    checks a response against the skill's contract (standard / apology / reply)
 samples/                      5 sample drafts (roommate, landlord, manager, coworker, apology)
@@ -136,7 +136,8 @@ Try the scripts yourself:
 ```bash
 python3 scripts/check_filler.py "I hope this message finds you well, just circling back"
 python3 scripts/heat_check.py samples/roommate-dishes.md --now 23:40
-python3 scripts/save_card.py tests/runs/roommate.md --draft samples/roommate-dishes.md
+python3 scripts/save_card.py tests/runs/roommate.md --draft samples/roommate-dishes.md --now 23:40
+python3 scripts/validate_output.py tests/runs/roommate.md --draft samples/roommate-dishes.md --mode standard
 ```
 
 ## Limitations (honest)
@@ -146,10 +147,10 @@ python3 scripts/save_card.py tests/runs/roommate.md --draft samples/roommate-dis
 - **Serious apologies and condolences still need your own words.** It coaches; it won't write them for you.
 - **English and text-style messages only so far.** Not tested on long formal letters or other languages.
 - **The heat score is a rule of thumb.** It counts signals (caps, !!!, a short swear list, "always/never", "per my last"); it can't tell an inside joke from real anger. Late night only counts when Claude knows your local time.
-- **"Did we call it?" matches words, not meaning.** A reply that means the same thing in different words can show up as "close" or "didn't see this one coming."
+- **"Did we call it?" matches words, not meaning.** It spells out common texting short forms ("tmrw", "u", "idk", "gonna"), but a reply that means the same thing in different words can still show up as "close" or "didn't see this one coming."
 - **Voice memory learns habits, not personality.** It needs a handful of your own texts and only knows casing, punctuation, sentence length, emoji, a short slang list and greetings/sign-offs.
 - **The filler checker is a phrase list,** so it can flag an innocent use (e.g. "kindly old neighbor") and won't catch filler it doesn't list.
-- **Tested with 7 recorded runs and 66 unit tests** (see `tests/`), not a large study. Reply mode and voice memory are covered by unit tests and hand-written fixtures, not yet by recorded live runs.
+- **Tested with 7 recorded runs and 110 unit tests** (see `tests/`), plus one live test of the roommate flow at 11:48 PM, not a large study. Reply mode and voice memory are covered by unit tests and hand-written fixtures, not yet by recorded live runs.
 
 ## Requirements
 
@@ -161,9 +162,9 @@ python3 scripts/save_card.py tests/runs/roommate.md --draft samples/roommate-dis
 - No API keys, accounts or secrets.
 - It never sends a message for you. It only suggests drafts you copy yourself.
 - The scripts make no network calls; they read the text you give them and print results.
-- Everything it saves stays on your computer, in a hidden `.second-thumb/` folder in the folder you're working in: your last draft and reply, the card, reply-mode threads, and (only if you opt in) your voice profile. Delete that folder to wipe it all. It's in `.gitignore`, so it won't end up in a repo by accident.
+- Everything it saves stays on your computer, in a hidden `.second-thumb/` folder in the folder you're working in: your last draft and reply, the card, threads (started after your first check so it can tell whether it called their reply), and (only if you opt in) your voice profile. An empty `voice-asked` file just remembers that it already asked about voice memory, so it doesn't ask again. Delete that folder to wipe it all. It's in `.gitignore`, so it won't end up in a repo by accident.
 - **Voice memory is opt-in.** Claude asks first and only saves after a yes. It stores style counts only (how often you write lowercase, use periods or "!", your emoji, slang from a 10-word list), never your messages. Say "forget how I write" (or run `python3 scripts/voice.py forget`) to delete `.second-thumb/voice.json`.
-- Reply-mode threads do keep the messages in that thread, so it can track the conversation. Say "delete this thread" (or `python3 scripts/thread.py delete --thread NAME`) to remove one.
+- Threads do keep the messages in that thread (the version you say you actually sent, not the draft), so it can track the conversation. Claude tells you once, the first time it saves one. Say "delete this thread" (or `python3 scripts/thread.py delete --thread NAME`) to remove one.
 - Drafts you paste go to the Claude session you're using, like any other message.
 - The sample drafts in `samples/` are made up.
 

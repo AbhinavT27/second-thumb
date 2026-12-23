@@ -7,9 +7,13 @@ small allowlist, and greeting/sign-off words from small allowlists.
 
 Usage:
   python3 scripts/voice.py learn --file SAMPLE     # messages the user wrote, one per line
-  python3 scripts/voice.py show
+  python3 scripts/voice.py show                    # also says whether the question was asked
+  python3 scripts/voice.py asked                   # record that the one-time question was asked
   python3 scripts/voice.py check --file SENDS      # flags sends that break the profile
   python3 scripts/voice.py forget                  # deletes voice.json
+The one-time "Want me to remember how you write?" question is tracked with an
+empty marker file, .second-thumb/voice-asked (no answer or text inside), so it
+isn't asked again. `learn` sets it too; `forget` keeps it.
 Exit codes: 0 ok, 1 check found mismatches, 2 bad input / no profile.
 """
 import argparse
@@ -36,6 +40,23 @@ COUNT_KEYS = [
 
 def vpath(workdir):
     return Path(workdir) / "voice.json"
+
+
+def apath(workdir):
+    return Path(workdir) / "voice-asked"
+
+
+def mark_asked(workdir):
+    p = apath(workdir)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("", encoding="utf-8")
+    return p
+
+
+def asked_line(workdir):
+    if apath(workdir).exists():
+        return "Voice question: already asked (don't ask again)"
+    return "Voice question: not asked yet (ask once, one line just above the 📎 line)"
 
 
 def messages_of(text):
@@ -227,6 +248,7 @@ def cmd_learn(a):
     p = vpath(a.workdir)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(profile, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    mark_asked(a.workdir)
     print(describe(profile))
     print(f"Saved (style only, no message text): {p}")
     return 0
@@ -236,8 +258,15 @@ def cmd_show(a):
     profile = load(a.workdir, required=False)
     if profile is None:
         print("No voice profile saved.")
-        return 0
-    print(describe(profile))
+    else:
+        print(describe(profile))
+    print(asked_line(a.workdir))
+    return 0
+
+
+def cmd_asked(a):
+    p = mark_asked(a.workdir)
+    print(f"Recorded that the voice question was asked ({p}); it won't be asked again.")
     return 0
 
 
@@ -281,6 +310,8 @@ def main(argv=None):
     p.set_defaults(fn=cmd_learn)
     p = sub.add_parser("show", help="show the saved style profile")
     p.set_defaults(fn=cmd_show)
+    p = sub.add_parser("asked", help="record that the one-time voice question was asked")
+    p.set_defaults(fn=cmd_asked)
     p = sub.add_parser("forget", help="delete the saved profile")
     p.set_defaults(fn=cmd_forget)
     p = sub.add_parser("check", help="flag sends that don't match the profile")

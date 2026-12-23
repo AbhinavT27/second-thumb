@@ -53,3 +53,73 @@ def test_rejects_non_standard_replies(run, tmp_path):
 def test_missing_file(run, tmp_path):
     assert run("save_card.py", tmp_path / "nope.md", cwd=tmp_path).returncode == 2
     assert run("save_card.py", RUNS / "demo.md", "--draft", tmp_path / "nope.md", cwd=tmp_path).returncode == 2
+
+
+# Live test (Dec 23): plain-text draft at 23:48
+LIVE = ("jake its been 4 days. the sink smells. if you cant clean up after yourself "
+        "maybe you shouldnt live with people. do them TONIGHT.")
+
+
+def _live_draft(tmp_path):
+    d = tmp_path / ".second-thumb" / "draft.txt"
+    d.parent.mkdir(parents=True, exist_ok=True)
+    d.write_text(LIVE + "\n", encoding="utf-8")
+    return d
+
+
+def test_now_matches_live_heat_check(run, tmp_path):
+    d = _live_draft(tmp_path)
+    live = run("heat_check.py", d, "--now", "23:48", cwd=tmp_path).stdout
+    score = live.split("Heat: ", 1)[1].split("/10", 1)[0]
+    r = run("save_card.py", RUNS / "roommate.md", "--draft", d, "--now", "23:48", cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+    card = (tmp_path / ".second-thumb" / "card.md").read_text(encoding="utf-8")
+    assert f"**Heat check on your draft:** {score}/10 (sleep on it, late night)" in card
+
+
+def test_no_now_matches_heat_check_without_time(run, tmp_path):
+    d = _live_draft(tmp_path)
+    live = run("heat_check.py", d, cwd=tmp_path).stdout
+    score = live.split("Heat: ", 1)[1].split("/10", 1)[0]
+    run("save_card.py", RUNS / "roommate.md", "--draft", d, cwd=tmp_path)
+    card = (tmp_path / ".second-thumb" / "card.md").read_text(encoding="utf-8")
+    assert f"**Heat check on your draft:** {score}/10 (read it once more)" in card
+
+
+def test_recipient_and_stakes_for_plain_draft(run, tmp_path):
+    d = _live_draft(tmp_path)
+    r = run("save_card.py", RUNS / "roommate.md", "--draft", d, "--recipient", "roommate (Jake)",
+            "--stakes", "lives with him till June, wants the dishes done", cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+    card = (tmp_path / ".second-thumb" / "card.md").read_text(encoding="utf-8")
+    assert "**To:** roommate (Jake)" in card
+    assert "**What you want:** lives with him till June, wants the dishes done" in card
+
+
+def test_plain_draft_without_options_has_no_to_line(run, tmp_path):
+    d = _live_draft(tmp_path)
+    run("save_card.py", RUNS / "roommate.md", "--draft", d, cwd=tmp_path)
+    card = (tmp_path / ".second-thumb" / "card.md").read_text(encoding="utf-8")
+    assert "**To:**" not in card and "**Heat check on your draft:**" in card
+
+
+def test_recipient_option_wins_over_sample_header(run, tmp_path):
+    run("save_card.py", RUNS / "roommate.md", "--draft", SAMPLES / "roommate-dishes.md",
+        "--recipient", "Jake", cwd=tmp_path)
+    card = (tmp_path / ".second-thumb" / "card.md").read_text(encoding="utf-8")
+    assert "**To:** Jake  " in card and "**To:** roommate (Jake)" not in card
+
+
+def test_recipient_without_draft(run, tmp_path):
+    r = run("save_card.py", RUNS / "roommate.md", "--recipient", "roommate (Jake)", cwd=tmp_path)
+    assert r.returncode == 0
+    card = (tmp_path / ".second-thumb" / "card.md").read_text(encoding="utf-8")
+    assert "**To:** roommate (Jake)" in card and "Heat check" not in card
+
+
+def test_bad_now_and_empty_options(run, tmp_path):
+    d = _live_draft(tmp_path)
+    for args in (["--draft", d, "--now", "11:48pm"], ["--now", "23:48"],
+                 ["--draft", d, "--recipient", "  "], ["--draft", d, "--stakes", ""]):
+        r = run("save_card.py", RUNS / "roommate.md", *args, cwd=tmp_path)
+        assert r.returncode == 2 and r.stderr.startswith("error:"), args

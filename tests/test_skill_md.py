@@ -36,3 +36,23 @@ def test_help_for_every_script(run):
     for s in ("heat_check.py", "thread.py", "voice.py", "save_card.py", "validate_output.py"):
         r = run(s, "--help")
         assert r.returncode == 0 and "usage" in r.stdout.lower(), s
+
+
+def test_live_test_fixes_documented():
+    text, _ = frontmatter()
+    # 1 + 2: card gets the same --now, plus recipient and stakes
+    assert "save_card.py .second-thumb/last-reply.md --draft .second-thumb/draft.txt --recipient" in text
+    assert "--stakes" in text and "same `--now`" in text
+    # 5a: voice question placement and once-only
+    assert "voice.py asked" in text and "just above the 📎 line" in text and "once, ever" in text
+    # 5b: thread notice placement in reply mode
+    assert "or at the very end of your reply if there's no 📎 line" in text
+    # 5c: optional self-check with the right modes
+    for mode in ("--mode standard", "--mode apology", "--mode reply"):
+        assert mode in text, mode
+    assert "validate_output.py .second-thumb/last-reply.md" in text
+    # 5d: talk in person when escalating, not just because of a lease
+    assert "escalating" in text and '"ok mom"' in text and "third heated message" in text
+    assert "isn't a reason to stop texting" in text
+    # 5e: thread starts in standard mode; the sent version is logged
+    assert "Start the thread now" in text and "thread.py sent" in text

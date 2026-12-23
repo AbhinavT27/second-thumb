@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from conftest import SAMPLES
 from heat_check import LINE_HOT, LINE_LATE, heat, top_line
 
@@ -74,3 +76,64 @@ def test_cli_bad_inputs(run, tmp_path):
     r = run("heat_check.py", empty)
     assert r.returncode == 2 and r.stderr.startswith("error:")
     assert run("heat_check.py").returncode == 2
+
+
+# Live test (Dec 23): roommate draft at 23:48
+LIVE = ("jake its been 4 days. the sink smells. if you cant clean up after yourself "
+        "maybe you shouldnt live with people. do them TONIGHT.")
+
+
+def test_live_draft_late_is_sleep_on_it():
+    r = heat(LIVE, now=(23, 48))
+    assert r["verdict"] == "sleep on it" and r["late"]
+    assert any(s == "personal attack" for s, _, _ in r["signals"])
+    assert top_line(r) == LINE_LATE
+
+
+def test_live_draft_without_time_is_not_sleep_on_it():
+    r = heat(LIVE)
+    assert r["verdict"] != "sleep on it" and not r["late"]
+    assert 0 <= r["score"] <= 10
+
+
+def test_live_draft_daytime_is_not_sleep_on_it():
+    assert heat(LIVE, now=(14, 0))["verdict"] != "sleep on it"
+
+
+
+@pytest.mark.parametrize("attack", [
+    "maybe you shouldnt live with people", "maybe you shouldn't live with people",
+    "whats wrong with you", "what's wrong with you", "what’s wrong with you",
+    "grow up", "you're so lazy", "youre so lazy", "you never take the trash out",
+])
+def test_personal_attacks_add_heat(attack):
+    base = heat("can you take the trash out tonight")
+    r = heat("can you take the trash out tonight. " + attack)
+    assert any(s == "personal attack" for s, _, _ in r["signals"]), attack
+    assert r["score"] > base["score"]
+
+
+def test_no_attack_on_plain_you():
+    r = heat("you said you'd do it tomorrow, can you never mind the pans and just do the cups")
+    assert not any(s == "personal attack" for s, _, _ in r["signals"])
+
+
+def test_late_rule_needs_five():
+    # late + score under 5 stays below sleep on it
+    r = heat("hey can you grab the pans when you're up", now=(23, 30))
+    assert r["late"] and r["score"] < 5 and r["verdict"] != "sleep on it"
+
+
+def test_late_rule_at_exactly_five():
+    # 3 points of heat + 2 for late night = 5 -> sleep on it
+    d = "the sink is full again. you never do them"
+    assert heat(d)["score"] == 3 and heat(d)["verdict"] == "read it once more"
+    r = heat(d, now=(0, 30))
+    assert r["score"] == 5 and r["verdict"] == "sleep on it"
+
+
+def test_cli_live_draft(run):
+    late = run("heat_check.py", "--text", LIVE, "--now", "23:48")
+    assert "Verdict: sleep on it" in late.stdout and "personal attack" in late.stdout
+    day = run("heat_check.py", "--text", LIVE)
+    assert "Verdict: sleep on it" not in day.stdout

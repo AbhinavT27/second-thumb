@@ -8,6 +8,7 @@ Usage:
   python3 scripts/thread.py start --recipient "roommate (Jake)" --stakes "..." --draft FILE [--name SLUG]
   python3 scripts/thread.py predict --file REPLY.md [--thread SLUG]
   python3 scripts/thread.py add --from me|them (--file FILE | --text "...") [--thread SLUG]
+  python3 scripts/thread.py sent (--file FILE | --text "...") [--thread SLUG]
   python3 scripts/thread.py match (--file FILE | --text "...") [--thread SLUG]
   python3 scripts/thread.py show [--thread SLUG]
   python3 scripts/thread.py list
@@ -15,7 +16,12 @@ Usage:
 
 --thread can be left out when only one thread exists.
 `add --from them` and `match` print the closest predicted pushback line
-(word overlap) so the skill can say whether it called it.
+(word overlap, texting short forms like "tmrw" normalized) so the skill can
+say whether it called it.
+`sent` logs the version the user actually sent: it replaces the unsent draft
+if that is still the last message, otherwise it is added as a new 'me' message.
+`start` prints a one-time "Notice:" line the first time a thread is created in
+this folder, so the skill tells the user once where threads are kept.
 Exit 0 on success, 2 on bad input.
 """
 import argparse
@@ -32,6 +38,9 @@ CALLED, CLOSE = 0.45, 0.2
 
 def tdir(workdir):
     return Path(workdir) / "threads"
+
+
+NOTICE_MARKER = ".notice-shown"
 
 
 def tpath(workdir, slug):
@@ -126,6 +135,10 @@ def cmd_start(a):
     p = save(a.workdir, data)
     print(f"Started thread: {slug}")
     print(f"Saved: {p}")
+    marker = tdir(a.workdir) / NOTICE_MARKER
+    if not marker.exists():
+        marker.write_text("first-thread notice shown\n", encoding="utf-8")
+        print("Notice: first thread in this folder. Tell the user once, in one line just above the 📎 line.")
     return 0
 
 
@@ -157,6 +170,22 @@ def cmd_add(a):
     return 0
 
 
+def cmd_sent(a):
+    slug = pick(a.workdir, a.thread)
+    data = load(a.workdir, slug)
+    text = read_input(a.file, a.text, "message").strip()
+    msgs = data["messages"]
+    if msgs and msgs[-1]["from"] == "me" and msgs[-1].get("kind") == "draft":
+        msgs[-1] = {"from": "me", "kind": "sent", "text": text}
+        what = f"Replaced the unsent draft (message {len(msgs)}) with what you sent"
+    else:
+        msgs.append({"from": "me", "kind": "sent", "text": text})
+        what = f"Added what you sent as message {len(msgs)}"
+    save(a.workdir, data)
+    print(f"{what} in thread: {slug}")
+    return 0
+
+
 def cmd_match(a):
     slug = pick(a.workdir, a.thread)
     data = load(a.workdir, slug)
@@ -176,7 +205,7 @@ def cmd_show(a):
     print(f"Replies from them so far: {rounds}")
     print("")
     for i, m in enumerate(d["messages"], 1):
-        tag = "me (draft)" if m.get("kind") == "draft" else m["from"]
+        tag = {"draft": "me (draft)", "sent": "me (sent)"}.get(m.get("kind"), m["from"])
         print(f"{i}. {tag}: {m['text']}")
     if d.get("predicted"):
         print("\nPredicted pushback:")
@@ -229,6 +258,12 @@ def build_parser():
     p.add_argument("--text")
     thread_arg(p)
     p.set_defaults(fn=cmd_add)
+
+    p = sub.add_parser("sent", help="log the version the user actually sent (replaces the unsent draft)")
+    p.add_argument("--file")
+    p.add_argument("--text")
+    thread_arg(p)
+    p.set_defaults(fn=cmd_sent)
 
     p = sub.add_parser("match", help="closest predicted pushback for a reply, without saving it")
     p.add_argument("--file")

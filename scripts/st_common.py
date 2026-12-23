@@ -62,20 +62,65 @@ def parse_draft(raw):
     return info
 
 
+# Texting short forms, so "tmrw" matches "tomorrow" and "u" matches "you".
+SHORT_FORMS = {
+    "tmrw": "tomorrow", "tmr": "tomorrow", "tmw": "tomorrow", "tmrow": "tomorrow",
+    "tomoro": "tomorrow", "tomorow": "tomorrow", "2moro": "tomorrow", "2morrow": "tomorrow",
+    "u": "you", "ya": "you", "ur": "your", "urs": "yours", "r": "are", "y": "why",
+    "rn": "right now", "idk": "i dont know", "idc": "i dont care", "pls": "please",
+    "plz": "please", "plez": "please", "gonna": "going to", "wanna": "want to",
+    "gotta": "got to", "thx": "thanks", "thnx": "thanks", "ty": "thanks", "tysm": "thanks",
+    "bc": "because", "bcuz": "because", "cuz": "because", "coz": "because", "cos": "because",
+    "bcz": "because", "ppl": "people", "tho": "though", "thru": "through", "k": "ok",
+    "kk": "ok", "okay": "ok", "okk": "ok", "nvm": "never mind", "omw": "on my way",
+    "prob": "probably", "prolly": "probably", "srsly": "seriously", "rly": "really",
+    "wat": "what", "wut": "what", "b4": "before", "abt": "about", "w": "with",
+    "msg": "message", "txt": "text", "bday": "birthday", "imma": "i am going to",
+    "lemme": "let me", "gimme": "give me", "dunno": "dont know", "ima": "i am going to",
+}
+# Stopwords that still count when the reply is short ("ok mom" is a whole reply).
+SHORT_KEEP = {"ok", "yes", "no", "not", "why", "what"}
+SHORT_REPLY_WORDS = 12
+_FLAT_STOP = {w.replace("'", "") for w in STOPWORDS} | {"going", "got", "want"}
+_FLAT_STOP_SHORT = _FLAT_STOP - SHORT_KEEP
+
+
 def words(s):
     return re.findall(r"[a-z0-9']+", s.lower().replace("’", "'"))
 
 
-def content_words(s):
-    return {w.strip("'") for w in words(s) if w not in STOPWORDS and len(w.strip("'")) > 1}
+def norm_words(s):
+    """Lowercase words with apostrophes dropped and texting short forms spelled out."""
+    out = []
+    for w in words(s):
+        w = w.replace("'", "")
+        if w:
+            out += SHORT_FORMS.get(w, w).split()
+    return out
+
+
+def content_words(s, short=False):
+    stop = _FLAT_STOP_SHORT if short else _FLAT_STOP
+    return {w for w in norm_words(s) if w not in stop and (len(w) > 1 or (short and w in SHORT_KEEP))}
 
 
 def overlap(a, b):
-    """Word overlap (Jaccard on content words), 0.0 to 1.0."""
-    A, B = content_words(a), content_words(b)
+    """Word overlap of reply `a` and prediction `b`, 0.0 to 1.0.
+
+    Jaccard on content words after normalizing texting short forms. When the
+    reply is short (12 words or fewer), "ok"/"yes"/"no"/"not"/"why"/"what" count
+    too. If every content word of the shorter side (2+ words) shows up in the
+    other, the score is at least 0.5: they said the predicted thing.
+    """
+    short = len(norm_words(a)) <= SHORT_REPLY_WORDS
+    A, B = content_words(a, short), content_words(b, short)
     if not A or not B:
         return 0.0
-    return len(A & B) / len(A | B)
+    score = len(A & B) / len(A | B)
+    small, big = (A, B) if len(A) <= len(B) else (B, A)
+    if len(small) >= 2 and small <= big:
+        score = max(score, 0.5)
+    return score
 
 
 def slugify(s, fallback="thread"):
