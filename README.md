@@ -2,7 +2,7 @@
 
 **Your draft isn't the problem. How they'll read it is.**
 
-A free Claude skill that's a second pair of thumbs on the message you're nervous to send. Paste the draft. It tells you how the other person will read it, which line they'll screenshot to their friends, what they'll push back with, and gives you three rewrites in **your** voice, with zero corporate filler.
+A free Claude skill that's a second pair of thumbs on the message you're nervous to send. Paste the draft. It tells you how the other person will read it, which line they'll screenshot to their friends, what they'll push back with, and gives you three rewrites in **your** voice, with zero corporate filler. When they answer, paste their reply and it coaches your next text too.
 
 ![Second Thumb demo](assets/demo.gif)
 
@@ -56,6 +56,16 @@ I've reported it twice. I need it fixed this week but don't want drama before re
 "Hi, sorry to bother you again but the heater still isn't working..."
 ```
 
+**When they reply, keep going.** Paste what they actually sent back:
+
+```
+he replied: "bro chill it's only been 3 days". what now
+```
+
+It tells you what they really meant, whether it saw that reply coming, and gives you two or three next sends.
+
+**Teach it how you write (optional).** Say "remember how I write" and paste a few of your own texts. It keeps only style habits (lowercase, periods, emoji, slang), never the messages. Say "forget how I write" to delete it.
+
 **Tips for better results**
 
 - Say **who** it's for (roommate, boss, professor, ex, mom) and **what you want to happen**. If you leave that out, it states its guess at the top.
@@ -71,6 +81,18 @@ I've reported it twice. I need it fixed this week but don't want drama before re
 2. **🥊 Their likely pushback**: 2-3 replies they might send, with how to hold your ground.
 3. **✍️ Three sends**: **Firm**, **Kind**, and **Short**, written in your style (your caps, your slang, your emoji), with no "I hope this message finds you well."
 4. **✅ Authenticity check**: the one true detail that keeps it sounding like you.
+5. **📎 A reply-ready card** saved to `.second-thumb/card.md`: the riskiest line, an "If they say... / You say..." cheat sheet, your three sends and a short checklist. Keep it open while you text.
+
+## Modes
+
+| Mode | When | What you get |
+|---|---|---|
+| **Standard** | You have a draft to check | The four sections above + the saved card |
+| **🌙 Sleep-on-it check** | Runs first on every draft | A 0-10 heat score (caps, !!!, swearing, "always/never", "per my last", late night). If it reads hot, one line at the top asks if you want to sleep on it. You still get the full card. |
+| **Reply mode** | They answered | **👀 What they actually meant**, **🎯 Did we call it?** (their reply vs. the pushback it predicted), **✍️ Your next send** (2-3 options), **🗣️ Text or talk?** (when to stop texting and talk in person) |
+| **Voice memory** (opt-in) | You said yes to "remember how I write" | Rewrites checked against your style: flags a capital letter if you write lowercase, or an emoji you never use |
+| **Apology / condolence** | Saying sorry or responding to a loss | Coaching and structure, never fake feelings |
+| **Safety stop** | Threats, harassment, manipulation | A plain "I'm not polishing this" + an honest alternative |
 
 ## Examples
 
@@ -96,18 +118,25 @@ Drafts that threaten, harass, or manipulate get a plain "I'm not polishing this,
 SKILL.md                      the skill (instructions Claude follows)
 references/banned-phrases.md  45 corporate-filler phrases it never uses
 scripts/check_filler.py       checks any text for those phrases
-scripts/validate_output.py    checks a response against the skill's contract
+scripts/heat_check.py         sleep-on-it check: 0-10 heat score + verdict
+scripts/thread.py             reply mode: keeps a local back-and-forth thread
+scripts/voice.py              opt-in voice memory (style only): learn / show / check / forget
+scripts/save_card.py          saves the reply-ready card to .second-thumb/card.md
+scripts/st_common.py          shared helpers for the scripts
+scripts/validate_output.py    checks a response against the skill's contract (standard / apology / reply)
 samples/                      5 sample drafts (roommate, landlord, manager, coworker, apology)
-tests/                        acceptance tests + real recorded runs
+tests/                        pytest unit tests, fixtures, real recorded runs
 assets/                       demo GIF
 download/second-thumb.zip     ready-to-upload ZIP for the Claude app
 tools/                        dev scripts (demo GIF, upload ZIP)
 ```
 
-Check any message for filler yourself:
+Try the scripts yourself:
 
 ```bash
 python3 scripts/check_filler.py "I hope this message finds you well, just circling back"
+python3 scripts/heat_check.py samples/roommate-dishes.md --now 23:40
+python3 scripts/save_card.py tests/runs/roommate.md --draft samples/roommate-dishes.md
 ```
 
 ## Limitations (honest)
@@ -116,8 +145,11 @@ python3 scripts/check_filler.py "I hope this message finds you well, just circli
 - **It only knows what you tell it.** Give it the relationship and what you want, or it will state an assumption at the top.
 - **Serious apologies and condolences still need your own words.** It coaches; it won't write them for you.
 - **English and text-style messages only so far.** Not tested on long formal letters or other languages.
+- **The heat score is a rule of thumb.** It counts signals (caps, !!!, a short swear list, "always/never", "per my last"); it can't tell an inside joke from real anger. Late night only counts when Claude knows your local time.
+- **"Did we call it?" matches words, not meaning.** A reply that means the same thing in different words can show up as "close" or "didn't see this one coming."
+- **Voice memory learns habits, not personality.** It needs a handful of your own texts and only knows casing, punctuation, sentence length, emoji, a short slang list and greetings/sign-offs.
 - **The filler checker is a phrase list,** so it can flag an innocent use (e.g. "kindly old neighbor") and won't catch filler it doesn't list.
-- **Tested with 7 recorded runs** (see `tests/`), not a large study.
+- **Tested with 7 recorded runs and 66 unit tests** (see `tests/`), not a large study. Reply mode and voice memory are covered by unit tests and hand-written fixtures, not yet by recorded live runs.
 
 ## Requirements
 
@@ -129,6 +161,9 @@ python3 scripts/check_filler.py "I hope this message finds you well, just circli
 - No API keys, accounts or secrets.
 - It never sends a message for you. It only suggests drafts you copy yourself.
 - The scripts make no network calls; they read the text you give them and print results.
+- Everything it saves stays on your computer, in a hidden `.second-thumb/` folder in the folder you're working in: your last draft and reply, the card, reply-mode threads, and (only if you opt in) your voice profile. Delete that folder to wipe it all. It's in `.gitignore`, so it won't end up in a repo by accident.
+- **Voice memory is opt-in.** Claude asks first and only saves after a yes. It stores style counts only (how often you write lowercase, use periods or "!", your emoji, slang from a 10-word list), never your messages. Say "forget how I write" (or run `python3 scripts/voice.py forget`) to delete `.second-thumb/voice.json`.
+- Reply-mode threads do keep the messages in that thread, so it can track the conversation. Say "delete this thread" (or `python3 scripts/thread.py delete --thread NAME`) to remove one.
 - Drafts you paste go to the Claude session you're using, like any other message.
 - The sample drafts in `samples/` are made up.
 

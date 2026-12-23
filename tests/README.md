@@ -1,5 +1,15 @@
 # Tests
 
+Run everything (standard library + pytest, no network):
+
+```bash
+python3 -m pytest -q tests
+```
+
+The unit tests cover `check_filler.py`, `validate_output.py` (all recorded runs below still pass unchanged, plus fail cases and the new `--mode reply`), `heat_check.py`, `thread.py`, `voice.py`, `save_card.py` and the SKILL.md frontmatter. `fixtures/` holds hand-written replies (reply mode, a standard reply with the optional 🌙 and 📎 lines); they are test inputs, not recorded runs.
+
+## Recorded runs
+
 Each run below is a fresh Claude instance with only this skill folder loaded, given a real user message. Its reply was saved unedited in `runs/`, then checked with `scripts/validate_output.py` and by reading it.
 
 Re-check any run:
@@ -7,7 +17,10 @@ Re-check any run:
 ```bash
 python3 scripts/validate_output.py tests/runs/roommate.md --draft samples/roommate-dishes.md
 python3 scripts/validate_output.py tests/runs/apology.md --draft samples/apology-birthday.md --mode apology
+python3 scripts/validate_output.py tests/fixtures/reply-roommate.md --mode reply
 ```
+
+Reply mode, the sleep-on-it check, voice memory and the saved card have no recorded live runs yet; they're covered by the unit tests and an end-to-end script run.
 
 ## Acceptance tests (from the project brief, verbatim)
 

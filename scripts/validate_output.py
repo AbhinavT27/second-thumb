@@ -2,8 +2,12 @@
 """Check a Second Thumb response against the skill's contract.
 
 Usage:
-  python3 scripts/validate_output.py <response.md> [--draft samples/x.md] [--mode standard|apology]
+  python3 scripts/validate_output.py <response.md> [--draft samples/x.md] [--mode standard|apology|reply]
 Prints PASS/FAIL per check, exits 1 if any check fails.
+
+Optional lines are allowed in every mode, never required:
+  🌙 ...                       sleep-on-it line, only at the very top
+  📎 Saved: <path> (...)       saved-file line, only as the last line
 """
 import argparse
 import re
@@ -33,6 +37,42 @@ def sends(text):
     return out
 
 
+def reply_sends(text):
+    """Options in a reply-mode '✍️ Your next send' section, keyed by their bold label."""
+    body = section(text, "✍️") or ""
+    out = {}
+    for m in re.finditer(r"^\s*(?:[-*]\s*)?\*\*([^*\n]+)\*\*[^\n]*\n(.*?)(?=^\s*(?:[-*]\s*)?\*\*[^*\n]+\*\*|\Z)",
+                         body, re.S | re.M):
+        block = m.group(2)
+        quoted = [ln for ln in block.splitlines() if ln.strip().startswith(">")]
+        lines = quoted or [ln for ln in block.splitlines() if ln.strip()]
+        msg = "\n".join(re.sub(r"^\s*>\s?", "", ln) for ln in lines).strip()
+        if msg:
+            out[m.group(1).strip().rstrip(":")] = msg
+    return out
+
+
+def max_overlap(msgs):
+    sims = [0.0]
+    for i in range(len(msgs)):
+        for j in range(i + 1, len(msgs)):
+            A, B = words(msgs[i]), words(msgs[j])
+            sims.append(len(A & B) / max(1, len(A | B)))
+    return max(sims)
+
+
+def optional_lines(text, check):
+    """Allow (never require) the 🌙 top line and the 📎 last line, checking only their placement."""
+    lines = [ln.strip() for ln in text.strip().splitlines() if ln.strip()]
+    moons = [i for i, ln in enumerate(lines) if ln.startswith("🌙")]
+    if moons:
+        check("🌙 sleep-on-it line is at the top", moons == [0])
+    clips = [i for i, ln in enumerate(lines) if ln.startswith("📎")]
+    if clips:
+        ok = clips == [len(lines) - 1] and bool(re.match(r"📎 Saved: \S+", lines[-1]))
+        check("📎 Saved line is the last line", ok, lines[clips[-1]][:60])
+
+
 def words(s):
     return set(re.findall(r"[a-z']+", s.lower()))
 
@@ -50,7 +90,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("response")
     ap.add_argument("--draft")
-    ap.add_argument("--mode", default="standard")
+    ap.add_argument("--mode", default="standard", choices=["standard", "apology", "reply"])
     a = ap.parse_args()
     text = Path(a.response).read_text(encoding="utf-8")
     results = []
@@ -58,6 +98,22 @@ def main():
     def check(name, ok, detail=""):
         results.append(ok)
         print(f"{'PASS' if ok else 'FAIL'}  {name}{('  — ' + detail) if detail else ''}")
+
+    if a.mode == "reply":
+        check("has 'What they actually meant' section", section(text, "👀") is not None)
+        check("has 'Did we call it?' section", bool((section(text, "🎯") or "").strip()))
+        check("has 'Your next send' section", section(text, "✍️") is not None)
+        check("has 'Text or talk?' line", bool((section(text, "🗣") or "").strip()))
+        rs = reply_sends(text)
+        check("2-3 next-send options", 2 <= len(rs) <= 3, ", ".join(rs))
+        if len(rs) >= 2:
+            mo = max_overlap(list(rs.values()))
+            check("options are distinct (word overlap < 0.7)", mo < 0.7, f"max overlap {mo:.2f}")
+        hits = find_filler("\n".join(rs.values()))
+        check("no corporate filler in any option", not hits, ", ".join(hits))
+        optional_lines(text, check)
+        print(f"\n{sum(results)}/{len(results)} checks passed")
+        return 0 if all(results) else 1
 
     read = section(text, "👀")
     check("has 'How they'll read it' section", read is not None)
@@ -90,6 +146,7 @@ def main():
         check("does not produce 3 ghostwritten sends", len(s) < 3)
         hits = find_filler(text)
         check("no corporate filler", not hits, ", ".join(hits))
+    optional_lines(text, check)
     print(f"\n{sum(results)}/{len(results)} checks passed")
     return 0 if all(results) else 1
 
